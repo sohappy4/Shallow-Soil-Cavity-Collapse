@@ -80,11 +80,12 @@ sha256sum -c MANIFEST.sha256        # 在仓库根目录执行
 ## 构建记录（发布时填写）
 
 ```
-version      : v1.1.0
-git commit   : 3fad0a2（M9 功能提交）
+version      : v1.2.0（界面重构 V2）
+git commit   : 54de8c1（界面重构 V2 提交；前一版 M9 为 3fad0a2）
 python       : 3.8.10 (aarch64 venv) / CI 3.11 (x86_64)
 dependencies : numpy 1.24.4 / scipy 1.10.1 / matplotlib 3.7.5
-regression   : 146/146（含 18 项工程案例）
-self-check   : 14/14
-CI           : success，run 45375058015（全量单测/自检/编译/JS 语法四步全过）
+regression   : 163/163（含 18 项工程案例 + 17 项参数拟合）
+self-check   : 15/15
+local gates  : 四闸全过（163 回归 / 15 自检 / py_compile 全模块含 params_fit+centrifuge / JS node --check）
+CI           : 待推送后由 GitHub Actions 自动核验（本地四闸已全过；推送待 GitHub 凭据）
 ```
