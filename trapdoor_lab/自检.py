@@ -9,6 +9,7 @@ from l3_rate import solve_rate
 from gtt import check_table_13_2, mechanism_scan, tangent_params
 from benchmarks import check_literature_anchors
 from cases import selfcheck_cases, case_summary
+from params_fit import selfcheck_params_fit
 
 r = solve(DEFAULT_PARAMS, "active")
 t = reproduce_tables()
@@ -68,6 +69,13 @@ print(" M9 工程案例: 5 案例复算 %s, 反验 %s, 地表宽/洞跨 主动 %
          "通过" if csc["selfcheck_Lc_at_hcr"] else "未过",
          csu["active_range"][0], csu["active_range"][1],
          uplift_ratio[0] if uplift_ratio else float("nan")))
+pc = selfcheck_params_fit()
+print("-" * 64)
+print(" P2 材料参数拟合: 论文表1复算 %s, 对数域闸 %s, 准则互换 %s, 全检 %s"
+      % ("通过" if pc["paper_c_phi"] and pc["paper_A_B"] else "未过",
+         "通过" if pc["log_guard"] else "未过",
+         "通过" if pc["mc_to_power_b1"] and pc["standard_to_power"] else "未过",
+         "全部通过" if pc["all_pass"] else "存在失败"))
 print("=" * 64)
 checks = [
     abs(r.psi0_deg - 37.56) < 0.01,
@@ -86,6 +94,7 @@ checks = [
     and abs(tan0["c_t"] - DEFAULT_PARAMS["A"] * DEFAULT_PARAMS["sigma_t"]) < 1e-10,
     lit["all_pass"] and lit["counts"]["one_g"] >= 10,
     csc["all_pass"] and csu["all_comparison_ok"] and csu["n_cases"] == 5,
+    pc["all_pass"] and pc["paper_c_phi"] and pc["paper_A_B"],
 ]
 print("自检结果: %s (%d/%d 通过)" % ("全部通过" if all(checks) else "存在失败",
                                    sum(checks), len(checks)))

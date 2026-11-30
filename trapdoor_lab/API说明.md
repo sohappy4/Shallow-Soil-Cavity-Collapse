@@ -238,6 +238,36 @@ POST，请求：`{"id":"karst-cavity"}`。合法 id 为
 式(19.12)–(19.14) 顶起；每次主动复算强制反验 `L_c(h_cr)=l`。
 **边界**：五案例参数均为专著典型示例、非场地实测；以实测 ψ 反定 S_ψ 为工程近似、非严格界值。
 
+### 5j. `/api/fit` —— 材料参数拟合与准则互换（方案 P2）
+
+POST，`kind` 字段区分三通道：
+
+| `kind` | 请求字段 | 说明 |
+| --- | --- | --- |
+| `direct_shear` | `pairs:[{sigma,tau},...]` 或 `sigma:[]`+`tau:[]` | 论文第 5 节式 91–102 直剪回归 |
+| `load_curve` | `points:[{h,q1},...]`，可选 `mode`、`params0`、`bounds` | 四参数反演（程序扩展） |
+| `convert` | `direction`、`params`、`sigma_ref`、`sigma_range`、`npts` | 准则互换四方向 |
+
+`direction` 取值：`mc_to_power`（B=1 论文精确退化）、`power_to_mc`（局部切线等效/近似）、
+`standard_to_power`、`power_to_standard`（均扩展，后者欠定）。
+
+响应：`result`（含 `ok`、`identity` 精确/近似/扩展标签、`boundary` 适用边界）、
+`selfcheck`（内核 10 项自检）、`paper`/`paper_data`（论文公布值与表 1 数据并存）、
+`fig`（拟合曲线 base64 PNG，直剪/荷载曲线通道有）。
+
+**边界**：直剪通道为论文原有方法，A′/B′ 由按式复算得 c′=75.32、φ′=26.99°、A′=0.6338、B′=0.8066；
+论文正文公布的 σ_tm/σ_cm 与复算差约 1.6%，程序两者并存不静默改写。荷载曲线反演与准则互换为程序扩展，
+拟合值不是唯一真值。`identity` 字段明确标注精确/近似/扩展，不冒充论文原有换算。
+
+### 5k. `/api/centrifuge` —— 离心相似律（方案 P5）
+
+POST，请求：`{"params":{同 /api/solve}, "N":100, "mode":"active"}`。
+响应：`result`（`prototype`/`model` 参数对照、`similitude` 相似比表、`invariant.h_over_D` 不变性核验、
+`anchors` 四项离心机锚点、`identity`/`boundary`）、`selfcheck`（内核 9 项自检）。
+
+**身份**：相似律为程序扩展（横向引用岩土离心模型通用相似律），专著无对应公式；
+只做物理量缩放，不做力学求解，锚点只核验不拟合。
+
 ### 6. `/api/sat` —— 文献饱和高度锚点
 
 请求 `{"params": {同 /api/solve}}`。
