@@ -91,5 +91,5 @@ regression   : 196/196（含 33 项轴对称三维）
 self-check   : 16/16
 local gates  : 四闸全过（196 回归 / 16 自检 / py_compile 27 模块 / JS node --check）
 API gates    : 11 条 /api/axisym/* 端到端 200/ok；首页含第 11 视图
-CI           : push 后转绿（见下方最终确认）
+CI           : success，run 48212202836（全量单测/自检/编译/JS 四步全过，2026-12-09 实测）
 ```
