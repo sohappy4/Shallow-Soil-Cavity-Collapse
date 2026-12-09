@@ -83,12 +83,13 @@ sha256sum -c MANIFEST.sha256        # 在仓库根目录执行
 ## 构建记录（发布时填写）
 
 ```
-version      : v1.2.0（界面重构 V2）
-git commit   : 54de8c1（界面重构 V2 提交；前一版 M9 为 3fad0a2）
+version      : v1.3.0（轴对称三维版）
+git commit   : 5155e34（轴对称三维开发提交；前一版 v1.2.0 为 54de8c1）
 python       : 3.8.10 (aarch64 venv) / CI 3.11 (x86_64)
 dependencies : numpy 1.24.4 / scipy 1.10.1 / matplotlib 3.7.5
-regression   : 163/163（含 18 项工程案例 + 17 项参数拟合）
-self-check   : 15/15
-local gates  : 四闸全过（163 回归 / 15 自检 / py_compile 全模块含 params_fit+centrifuge / JS node --check）
-CI           : success，run 48019068785（全量单测/自检/编译/JS 语法四步全过，2026-12-08 实测）
+regression   : 196/196（含 33 项轴对称三维）
+self-check   : 16/16
+local gates  : 四闸全过（196 回归 / 16 自检 / py_compile 27 模块 / JS node --check）
+API gates    : 11 条 /api/axisym/* 端到端 200/ok；首页含第 11 视图
+CI           : push 后转绿（见下方最终确认）
 ```
