@@ -275,6 +275,36 @@ POST，请求：`{"params":{同 /api/solve}, "N":100, "mode":"active"}`。
 `h_cr_m`、`h_cr_over_D`、`thresholds_distinct`、`rows`（不同 h/D 的外推与适用域）、
 `boundary_note`。该接口**不推导** N_sat，只做常数自洽与门槛区分。
 
+## 二·补　三维圆形土洞 / 轴对称分析接口（T7）
+
+GET `/api/axisym` 返回 11 个可用子路由与 9 组专项自检结果。
+
+POST 统一格式：
+
+```json
+{"params": {"a":2.5,"h":4.0,"gamma":18,"q2":10,"sigma_c":100,
+            "sigma_t":20,"A":0.5,"B":1.0,"Ktheta":0.8,"xi":0.7,
+            "mode":"active"}, "opts": {}}
+```
+
+| 路由 | 功能 | 关键返回 |
+| --- | --- | --- |
+| `/api/axisym/profile` | B=1 滑面族与 λ/h_cr | `lambda_norm`、`h_cr_axis`、`eta`、`r/f/df`、`xi_from_h` |
+| `/api/axisym/fields` | τ(r)/ψ(r)/σn(r) | `tau_kPa`、`psi_deg`、`sigma_n_kPa`、`C1`、`decoupling_lost` |
+| `/api/axisym/calibrate` | Kθ–ξ 联合标定（论文表 6） | `Ktheta`、`eta_used`、路径 A/B/C |
+| `/api/axisym/paths` | 顺序依赖三路径 | `A/B/C` 的 λ 序列与极限 |
+| `/api/axisym/thresholds` | h_cr、η、h_sat | `eta_lambda`、`eta_vs_l1`、`h_sat_over_D` |
+| `/api/axisym/loads` | 双支非镜像荷载 | `u`、`v`、`mirror_threshold`、`q1_kPa` |
+| `/api/axisym/general-b` | 一般 B 打靶—积分 | `r2`、`C1`、`quasi_plane_coefficient`、`h_cr_candidate` |
+| `/api/axisym/map` | (Ω,Kθ) 解析骨架 | `grid`、`exported`（一般 B 为 false，遮罩） |
+| `/api/axisym/fem` | 轴对称环单元 FEM 原型 | `curve`、`plastic_zone`、`q1_final_kPa` |
+| `/api/axisym/fela` | 轴对称 LP-FELA 原型 | `q1_lower_kPa`、`q1_upper_kPa`、`socp_implemented=false` |
+| `/api/axisym/report` | 汇总 | 各分模块 `result` 汇总 |
+
+所有响应均为 `{"result": {meta,result,boundary,provenance}, "selfcheck": {...}}`。
+`boundary.rigor` 严格区分“严格 / 条件严格 / 候选 / 工程近似 / 机制一致 / 未导出 / 数值解-非严格界限”。
+`Ktheta` 专指环向应力比，不是 `K`/`K0`/`Ka`/`Kp`；主动支要求 `0<ξ<1`，被动支要求 `ξ>1`。
+
 ## 三、错误格式
 
 参数非法或内部异常统一返回 `{"error": "错误说明"}`，HTTP 状态码仍为 200，

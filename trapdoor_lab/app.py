@@ -100,6 +100,16 @@ from cases import (ENGINEERING_CASES, CASE_TEMPLATES, evaluate_case,
 from params_fit import (fit_direct_shear, fit_load_curve, convert_criterion,
                         selfcheck_params_fit, PAPER_SHEAR_DATA, PAPER_PUBLISHED)
 from centrifuge import centrifuge_case, selfcheck_centrifuge
+from axisym_types import AxisymInput, provenance as ax_provenance
+from axisym_core import solve_axisym_b1, selfcheck_axisym_core
+from axisym_fields import solve_axisym_fields, selfcheck_axisym_fields
+from axisym_calib import solve_calibration, selfcheck_axisym_calib
+from axisym_thresholds import solve_thresholds, selfcheck_axisym_thresholds
+from axisym_loads import solve_axisym_loads, selfcheck_axisym_loads
+from axisym_general_b import solve_general_b, selfcheck_axisym_general_b
+from axisym_map import solve_axisym_map, selfcheck_axisym_map
+from axisym_fem import solve_axisym_fem, selfcheck_axisym_fem
+from axisym_fela import solve_axisym_fela, selfcheck_axisym_fela
 
 PORT = int(os.environ.get("TRAPDOOR_PORT", "8765"))
 
@@ -181,6 +191,7 @@ HTML = r"""<!DOCTYPE html>
   <button type="button" data-view="active">主动坍塌模拟</button>
   <button type="button" data-view="passive">被动顶起模拟</button>
   <button type="button" data-view="numeric">数值计算</button>
+  <button type="button" data-view="axisym">三维圆形土洞</button>
   <button type="button" data-view="one_g">1 g 试验</button>
   <button type="button" data-view="centrifuge">离心试验</button>
   <button type="button" data-view="dem">离散元试验</button>
@@ -384,6 +395,52 @@ HTML = r"""<!DOCTYPE html>
       <b>边界：</b>不是三维 FEM / FELA，仅为量级对照；与 L1 二维解不同族。
     </div>
     <div id="n-cone-mirror"></div>
+  </div>
+</section>
+
+<section id="view-axisym" class="view">
+  <h2>三维圆形土洞 · 轴对称变分与数值分析</h2>
+  <div class="note">理论依据：圆形活门轴对称变分极限分析论文。Kθ 专指环向应力比 σθ/σr，
+    不是程序已有侧压系数 K，也不是 K₀/Ka/Kp。Kθ 与 ξ 必须联合标定，禁止单参数退化。</div>
+  <div class="grid" style="margin-top:10px">
+    <div class="card">
+      <div class="row">
+        <div><label>活门半径 a (m)</label><input id="ax_a" type="number" value="2.5" step="0.1"></div>
+        <div><label>覆土 h (m)</label><input id="ax_h" type="number" value="4.0" step="0.1"></div>
+        <div><label>重度 γ (kN/m³)</label><input id="ax_gamma" type="number" value="18" step="0.5"></div>
+        <div><label>地表超载 q₂ (kPa)</label><input id="ax_q2" type="number" value="10" step="1"></div>
+        <div><label>σc (kPa)</label><input id="ax_sigma_c" type="number" value="100" step="5"></div>
+        <div><label>σt (kPa)</label><input id="ax_sigma_t" type="number" value="20" step="1"></div>
+        <div><label>A</label><input id="ax_A" type="number" value="0.5" step="0.05"></div>
+        <div><label>B</label><input id="ax_B" type="number" value="1.0" step="0.05"></div>
+        <div><label>Kθ = σθ/σr</label><input id="ax_Ktheta" type="number" value="0.80" step="0.01"></div>
+        <div><label>ξ = r₂/a</label><input id="ax_xi" type="number" value="0.70" step="0.01"></div>
+      </div>
+      <label>工况</label>
+      <select id="ax_mode"><option value="active">主动坍塌（ξ&lt;1）</option><option value="passive">被动顶起（ξ&gt;1）</option></select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <button type="button" onclick="runAxisym('profile')">① 解析滑面与场</button>
+        <button type="button" onclick="runAxisym('fields')">② τ / ψ / σn 场</button>
+        <button type="button" onclick="runAxisym('calibrate')">③ Kθ–ξ 标定</button>
+        <button type="button" onclick="runAxisym('paths')">④ 路径 A/B/C</button>
+        <button type="button" onclick="runAxisym('thresholds')">⑤ h_cr / η / h_sat</button>
+        <button type="button" onclick="runAxisym('loads')">⑥ 双支非镜像荷载</button>
+        <button type="button" onclick="runAxisym('general-b')">⑦ 一般 B 数值场</button>
+        <button type="button" onclick="runAxisym('map')">⑧ (Ω,Kθ) 骨架</button>
+        <button type="button" onclick="runAxisym('fem')">⑨ 轴对称 FEM</button>
+        <button type="button" onclick="runAxisym('fela')">⑩ 轴对称 FELA</button>
+        <button type="button" onclick="runAxisym('report')">⑪ 汇总报告</button>
+      </div>
+    </div>
+    <div class="card">
+      <b>结果面板</b>
+      <div id="ax-out" class="note">点击左侧任一按钮开始计算。</div>
+      <svg id="axSvg" viewBox="0 0 520 300" role="img" aria-label="轴对称子午面示意" style="width:100%;height:auto"></svg>
+      <div class="note" style="color:#a00;margin-top:8px">
+        <b>边界：</b>B=1 闭式族为条件严格；被动外扩、压力比为候选/工程近似；
+        一般 B 图版未导出；轴对称 FEM/FELA 不是论文意义的 r₂ 驻值求解。
+      </div>
+    </div>
   </div>
 </section>
 
@@ -715,7 +772,7 @@ const STATE = {
   params: {}, psi0_display: null,
   mode: "active", morph: "urn", source: "示例", fitted: null
 };
-const VIEWS = ["home","params","active","passive","numeric","one_g",
+const VIEWS = ["home","params","active","passive","numeric","axisym","one_g",
                "centrifuge","dem","flow","knowledge"];
 const WB_SLOTS = {params:"slot-params", active:"slot-active", passive:"slot-passive",
                   numeric:"slot-numeric", one_g:"slot-one_g",
@@ -1795,6 +1852,86 @@ async function runCentrifuge(){
     out.innerHTML=html;
   }catch(e){ out.innerHTML="<b style='color:#b00020'>相似律计算失败："+e.message+"</b>"; }
 }
+// ===== 三维圆形土洞轴对称分析（T7）=====
+function axNum(id){ const v=parseFloat(document.getElementById(id).value); return isFinite(v)?v:0; }
+function readAxisym(){
+  return {a:axNum("ax_a"), h:axNum("ax_h"), gamma:axNum("ax_gamma"), q2:axNum("ax_q2"),
+          sigma_c:axNum("ax_sigma_c"), sigma_t:axNum("ax_sigma_t"), A:axNum("ax_A"),
+          B:axNum("ax_B"), Ktheta:axNum("ax_Ktheta"), xi:axNum("ax_xi"),
+          mode:document.getElementById("ax_mode").value};
+}
+function axFmt(v){
+  if(v===null||v===undefined) return "—";
+  if(typeof v==="number") return (Math.abs(v)>=1000||Math.abs(v)<0.001)?v.toExponential(3):v.toFixed(4);
+  if(Array.isArray(v)) return "数组("+v.length+")";
+  if(typeof v==="object") return JSON.stringify(v);
+  return String(v);
+}
+function axRows(obj, keys){
+  return "<div class='kv'>"+keys.filter(k=>k in obj).map(k=>
+    "<span>"+k+"</span><span>"+axFmt(obj[k])+"</span>").join("")+"</div>";
+}
+function drawAxisym(z){
+  const svg=document.getElementById("axSvg");
+  if(!svg || !z || !z.r || !z.f) return;
+  const r=z.r, f=z.f; if(!r.length) return;
+  const fmax=Math.max.apply(null,f)||1;
+  const x0=70,x1=450,y0=260,y1=35;
+  const pts=r.map((rv,i)=>{
+    const x=x0+(rv-r[0])/(r[r.length-1]-r[0]||1)*(x1-x0);
+    const y=y0-(f[i]/fmax)*(y0-y1);
+    return x.toFixed(1)+","+y.toFixed(1);
+  }).join(" ");
+  svg.innerHTML="<polyline points='"+pts+"' fill='none' stroke='#2f6fb0' stroke-width='2'/>"+
+    "<line x1='"+x0+"' y1='"+y0+"' x2='"+x1+"' y2='"+y0+"' stroke='#999'/>"+
+    "<line x1='"+x0+"' y1='"+y0+"' x2='"+x0+"' y2='"+y1+"' stroke='#999'/>"+
+    "<text x='"+(x0+4)+"' y='"+(y1+12)+"' font-size='11'>地表 f(r₂)=h</text>"+
+    "<text x='"+(x1-70)+"' y='"+(y0-8)+"' font-size='11'>洞缘 f(a)=0</text>";
+}
+function axRender(kind,d){
+  const out=document.getElementById("ax-out");
+  const payload=(d.result && d.result.meta && d.result.result)?d.result:d;
+  const z=payload.result||{}, b=payload.boundary||{};
+  let html="<div class='banner "+(b.rigor&&b.rigor.indexOf("候选")>=0?"warn":"ok")+"'>"+
+    "<b>严格性：</b>"+axFmt(b.rigor)+"　<b>来源：</b>"+axFmt(b.source)+"</div>";
+  html+="<div class='note'>"+axFmt(b.applicability)+"<br>"+axFmt(b.note)+"</div>";
+  if(kind==="profile") html+=axRows(z,["m","xi","xi_used","lambda_norm","h_cr_axis","eta","r2","modular_ratio"]);
+  if(kind==="fields") html+=axRows(z,["C1","decoupling_lost"])+"<div class='note'>τ/ψ/σn 数组长度："+
+    (z.tau_kPa||[]).length+"</div>";
+  if(kind==="calibrate") html+=axRows(z,["eta_requested","eta_used","xi","Ktheta","m","lambda_at_calibration","xi_lower_bound"]);
+  if(kind==="paths"){
+    html+="<table><tr><th>路径</th><th>操作</th><th>λ 序列</th><th>极限</th></tr>";
+    ["A","B","C"].forEach(k=>{const p=z[k]||{}; html+="<tr><td>"+k+"</td><td>"+p.operation+
+      "</td><td>"+axFmt(p.lambdas)+"</td><td>"+p.limit+"</td></tr>";});
+    html+="</table>";
+  }
+  if(kind==="thresholds") html+=axRows(z,["lambda_cr","h_cr_axis","h_cr_plane_l1","eta_lambda",
+    "eta_vs_l1","h_sat","h_sat_over_D","saturation_ratio","saturation_ratio_derived"]);
+  if(kind==="loads") html+=axRows(z,["m","u","v","u_minus_v","mirror_threshold","mirror_holds","q1_kPa","r2"]);
+  if(kind==="general-b") html+=axRows(z,["r2","xi","C1","quasi_plane_coefficient","tail_residual","h_cr_candidate"]);
+  if(kind==="map") html+=axRows(z,["exported","note"])+"<div class='note'>网格："+axFmt(z.grid)+"</div>";
+  if(kind==="fem") html+=axRows(z,["q1_final_kPa","plastic_fraction"])+"<div class='note'>压力—位移步数："+
+    (z.curve||[]).length+"</div>";
+  if(kind==="fela") html+=axRows(z,["q1_lower_kPa","q1_upper_kPa","bracket_width_kPa",
+    "weight_kN","anchor_Fc_ratio","socp_implemented"]);
+  if(kind==="report") html+=axRows(z.profile||{},["lambda_norm","h_cr_axis","eta","r2"])+
+    axRows(z.thresholds||{},["h_sat","h_sat_over_D","eta_lambda"])+
+    axRows(z.loads||{},["u","v","q1_kPa"]);
+  if(d.selfcheck) html+="<div class='note'>专项自检："+(d.selfcheck.all_pass?"全部通过":"有失败项")+"</div>";
+  out.innerHTML=html;
+  if(kind==="profile"||kind==="general-b"||kind==="loads") drawAxisym(z);
+}
+async function runAxisym(kind){
+  const out=document.getElementById("ax-out"); out.innerHTML="计算中…";
+  try{
+    const r=await fetch("/api/axisym/"+kind,{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({params:readAxisym()})});
+    const d=await r.json();
+    if(d.error){ out.innerHTML="<b style='color:#b00020'>"+d.error+"</b>"; return; }
+    axRender(kind,d);
+  }catch(e){ out.innerHTML="<b style='color:#b00020'>轴对称计算失败："+e.message+"</b>"; }
+}
 </script>
 </body></html>
 """
@@ -1823,6 +1960,18 @@ class Handler(BaseHTTPRequestHandler):
                        "application/json; charset=utf-8")
         elif path == "/api/health":
             self._send(200, b'{"ok":true}', "application/json")
+        elif path == "/api/axisym":
+            self._json(dict(
+                modules=["profile", "fields", "calibrate", "paths", "thresholds",
+                         "loads", "general-b", "map", "fem", "fela", "report"],
+                selfcheck=dict(
+                    core=selfcheck_axisym_core(), fields=selfcheck_axisym_fields(),
+                    calib=selfcheck_axisym_calib(),
+                    thresholds=selfcheck_axisym_thresholds(),
+                    loads=selfcheck_axisym_loads(),
+                    general_b=selfcheck_axisym_general_b(),
+                    map=selfcheck_axisym_map(), fem=selfcheck_axisym_fem(),
+                    fela=selfcheck_axisym_fela())))
         elif path == "/api/cases":
             # 案例索引只读，前端下拉用 GET 拉取（复算仍走 POST /api/case）
             self._json(dict(
@@ -1848,7 +1997,13 @@ class Handler(BaseHTTPRequestHandler):
                         "/api/sat", "/api/mirror", "/api/anim", "/api/fem",
                         "/api/fem_anim", "/api/fela",
                         "/api/dem", "/api/dem_backend", "/api/cone",
-                        "/api/cases", "/api/case", "/api/fit", "/api/centrifuge"):
+                        "/api/cases", "/api/case", "/api/fit", "/api/centrifuge",
+                        "/api/axisym/profile", "/api/axisym/fields",
+                        "/api/axisym/calibrate", "/api/axisym/paths",
+                        "/api/axisym/thresholds", "/api/axisym/loads",
+                        "/api/axisym/general-b", "/api/axisym/map",
+                        "/api/axisym/fem", "/api/axisym/fela",
+                        "/api/axisym/report"):
             self._send(404, b"not found", "text/plain")
             return
         try:
@@ -1959,6 +2114,62 @@ class Handler(BaseHTTPRequestHandler):
                                     float(payload.get("N", 100.0)),
                                     payload.get("mode", "active"))
                 self._json({"result": r, "selfcheck": selfcheck_centrifuge()})
+            elif path.startswith("/api/axisym/"):
+                kind = path.rsplit("/", 1)[-1]
+                pp = AxisymInput.from_dict(payload.get("params", {}))
+                p = pp.as_dict()
+                opts = dict(payload.get("opts", {}))
+                sc = dict(core=selfcheck_axisym_core(),
+                          fields=selfcheck_axisym_fields(),
+                          calib=selfcheck_axisym_calib(),
+                          thresholds=selfcheck_axisym_thresholds(),
+                          loads=selfcheck_axisym_loads(),
+                          general_b=selfcheck_axisym_general_b(),
+                          map=selfcheck_axisym_map(),
+                          fem=selfcheck_axisym_fem(),
+                          fela=selfcheck_axisym_fela())
+                if kind == "profile":
+                    r = solve_axisym_b1(p, opts)
+                elif kind == "fields":
+                    r = solve_axisym_fields(p, opts)
+                elif kind == "calibrate":
+                    r = solve_calibration(p, opts)
+                elif kind == "paths":
+                    from axisym_calib import path_table
+                    r = dict(meta=dict(solver="axisym_paths"),
+                             result=path_table(m=1.0 - pp.Ktheta,
+                                               xi_fixed=float(pp.xi)),
+                             boundary=dict(rigor="条件严格",
+                                           source="论文表 3",
+                                           applicability="三条路径不可交换"),
+                             provenance=ax_provenance(p))
+                elif kind == "thresholds":
+                    r = solve_thresholds(p, opts)
+                elif kind == "loads":
+                    r = solve_axisym_loads(p, opts)
+                elif kind == "general-b":
+                    r = solve_general_b(p, opts)
+                elif kind == "map":
+                    r = solve_axisym_map(p, opts)
+                elif kind == "fem":
+                    r = solve_axisym_fem(p, opts)
+                elif kind == "fela":
+                    r = solve_axisym_fela(p, opts)
+                elif kind == "report":
+                    parts = dict(profile=solve_axisym_b1(p, opts),
+                                 thresholds=solve_thresholds(p, opts),
+                                 loads=solve_axisym_loads(p, opts),
+                                 calibration=solve_calibration(p, opts))
+                    r = dict(meta=dict(solver="axisym_report",
+                                       mode=pp.mode.value),
+                             result={k: v["result"] for k, v in parts.items()},
+                             boundary=dict(rigor="汇总：各分模块按自身标签",
+                                           source="论文轴对称变分框架",
+                                           note="候选/工程近似不得混用"),
+                             provenance=parts["profile"]["provenance"])
+                else:
+                    raise ValueError("未知轴对称分析类型：%r" % kind)
+                self._json({"result": r, "selfcheck": sc})
             elif path == "/api/fem_anim":
                 p = payload["params"]
                 fem_p = dict(DEFAULT_FEM_PARAMS)

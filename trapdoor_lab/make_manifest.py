@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 EXCLUDE_DIRS = {"venv", "__pycache__", "build", "build_new", "build_new2",
                 "dist", "dist_new", "dist_new2", ".git", ".workbuddy",
-                ".pip_tmp", "__pypackages__"}
+                ".pip_tmp", "__pypackages__", "output"}
 EXCLUDE_EXT = {".pyc", ".pyo", ".tmp", ".swp", ".log", ".gz", ".zip", ".rar"}
 EXCLUDE_FILES = {"MANIFEST.sha256", "_inline_check.js", "_askpass_tmp.sh"}
 

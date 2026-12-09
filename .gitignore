@@ -233,6 +233,7 @@ temp_images/
 shpUnifiedVariationalTheory.pdf
 
 # 项目本地数据 / 临时目录 / 大附件（不入库）
+output/
 .workbuddy/
 .pip_tmp/
 .Trash-0/

@@ -10,6 +10,15 @@ from gtt import check_table_13_2, mechanism_scan, tangent_params
 from benchmarks import check_literature_anchors
 from cases import selfcheck_cases, case_summary
 from params_fit import selfcheck_params_fit
+from axisym_core import selfcheck_axisym_core
+from axisym_fields import selfcheck_axisym_fields
+from axisym_calib import selfcheck_axisym_calib
+from axisym_thresholds import selfcheck_axisym_thresholds
+from axisym_loads import selfcheck_axisym_loads
+from axisym_general_b import selfcheck_axisym_general_b
+from axisym_map import selfcheck_axisym_map
+from axisym_fem import selfcheck_axisym_fem
+from axisym_fela import selfcheck_axisym_fela
 
 r = solve(DEFAULT_PARAMS, "active")
 t = reproduce_tables()
@@ -76,6 +85,17 @@ print(" P2 材料参数拟合: 论文表1复算 %s, 对数域闸 %s, 准则互�
          "通过" if pc["log_guard"] else "未过",
          "通过" if pc["mc_to_power_b1"] and pc["standard_to_power"] else "未过",
          "全部通过" if pc["all_pass"] else "存在失败"))
+ax_checks = dict(
+    core=selfcheck_axisym_core(), fields=selfcheck_axisym_fields(),
+    calib=selfcheck_axisym_calib(), thresholds=selfcheck_axisym_thresholds(),
+    loads=selfcheck_axisym_loads(), general_b=selfcheck_axisym_general_b(),
+    map=selfcheck_axisym_map(), fem=selfcheck_axisym_fem(),
+    fela=selfcheck_axisym_fela())
+print("-" * 64)
+print(" T10 轴对称三维: 内核 %s / 场 %s / 标定 %s / 门槛 %s / 荷载 %s / 一般B %s / 图版 %s / FEM %s / FELA %s"
+      % tuple("通过" if ax_checks[k]["all_pass"] else "未过"
+              for k in ("core", "fields", "calib", "thresholds", "loads",
+                        "general_b", "map", "fem", "fela")))
 print("=" * 64)
 checks = [
     abs(r.psi0_deg - 37.56) < 0.01,
@@ -95,6 +115,7 @@ checks = [
     lit["all_pass"] and lit["counts"]["one_g"] >= 10,
     csc["all_pass"] and csu["all_comparison_ok"] and csu["n_cases"] == 5,
     pc["all_pass"] and pc["paper_c_phi"] and pc["paper_A_B"],
+    all(v["all_pass"] for v in ax_checks.values()),
 ]
 print("自检结果: %s (%d/%d 通过)" % ("全部通过" if all(checks) else "存在失败",
                                    sum(checks), len(checks)))
