@@ -247,3 +247,10 @@ build_new*/
 *送审版*.md
 *JRMGE*.md
 *草稿*.md
+
+# 账号凭据：GitHub 恢复代码 / 访问令牌等绝不入库（本仓库为 public）
+github-recovery-codes.txt
+*recovery-codes*
+*recovery_codes*
+*token*.txt
+*.pat.txt
